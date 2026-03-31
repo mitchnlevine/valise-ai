@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("AGENT") // ADMIN | AGENT | CLIENT
+  clientId  String?
+  client    Client?  @relation(fields: [clientId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bookingsAsAgent Booking[] @relation("AgentBookings")
+  rfpsAsAgent     RFP[]     @relation("AgentRFPs")
+}
+
+model Client {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  phone     String?
+  company   String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bookings Booking[]
+  rfps     RFP[]
+  users    User[]
+}
+
+model Booking {
+  id             String   @id @default(cuid())
+  clientId       String
+  client         Client   @relation(fields: [clientId], references: [id])
+  agentId        String?
+  agent          User?    @relation("AgentBookings", fields: [agentId], references: [id])
+  source         String   @default("SABRE") // SABRE | RFP | MANUAL
+  status         String   @default("CONFIRMED") // PENDING | CONFIRMED | CANCELLED | COMPLETED
+  sabreBookingId String?
+  sabrePnr       String?
+  rfpId          String?
+  rfp            RFP?     @relation(fields: [rfpId], references: [id])
+  hotelName      String
+  hotelAddress   String?
+  destination    String
+  checkIn        DateTime
+  checkOut       DateTime
+  rooms          Int      @default(1)
+  guests         Int      @default(1)
+  ratePerNight   Float?
+  totalAmount    Float?
+  currency       String   @default("USD")
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model RFP {
+  id           String   @id @default(cuid())
+  clientId     String
+  client       Client   @relation(fields: [clientId], references: [id])
+  agentId      String?
+  agent        User?    @relation("AgentRFPs", fields: [agentId], references: [id])
+  status       String   @default("DRAFT") // DRAFT | SENT | RECEIVED | NEGOTIATING | ACCEPTED | DECLINED | EXPIRED
+  destination  String
+  hotelName    String?
+  checkIn      DateTime
+  checkOut     DateTime
+  rooms        Int      @default(1)
+  guests       Int      @default(1)
+  budget       Float?
+  currency     String   @default("USD")
+  requirements String?
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  proposals RFPProposal[]
+  bookings  Booking[]
+}
+
+model RFPProposal {
+  id           String    @id @default(cuid())
+  rfpId        String
+  rfp          RFP       @relation(fields: [rfpId], references: [id])
+  hotelName    String
+  hotelAddress String?
+  ratePerNight Float
+  currency     String    @default("USD")
+  totalAmount  Float?
+  inclusions   String?
+  notes        String?
+  validUntil   DateTime?
+  status       String    @default("PENDING") // PENDING | ACCEPTED | DECLINED
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
